@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Prokaryote Quiz — 250 Items</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background: linear-gradient(135deg,#ff9eb5,#ff4d88); }
+    .glass {
+      background: rgba(255,255,255,0.14);
+      backdrop-filter: blur(10px);
+      border-radius: 1rem;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.25);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    /* small screens: make navigator scrollable horizontally */
+    @media (max-width: 640px) {
+      #qList { grid-template-columns: repeat(auto-fit, minmax(40px,1fr)); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-6">
+  <div class="glass max-w-6xl w-full p-6 text-white">
+    <h1 class="text-3xl font-bold text-center mb-6">✨ The Prokaryote Quiz — 250 Items</h1>
+
+    <!-- Score & progress -->
+    <div id="scorePanel" class="flex items-center justify-between mb-4 text-sm">
+      <div class="font-semibold">Score: <span id="scoreNow">0</span> / <span id="scoreTotal">250</span></div>
+      <div>Attempted: <span id="attemptedNow">0</span></div>
+    </div>
+
+    <div class="w-full h-3 bg-white/20 rounded-full overflow-hidden mb-6">
+      <div id="progressBar" class="h-full w-0 bg-pink-300"></div>
+    </div>
+
+    <!-- Question navigator -->
+    <div id="qList" class="grid grid-cols-10 gap-2 mb-4 max-h-40 overflow-y-auto p-2"></div>
+
+    <!-- Quiz area -->
+    <div id="quizBox" class="pt-4">
+      <p id="questionText" class="text-xl font-semibold mb-4"></p>
+      <div id="options" class="space-y-3"></div>
+      <p id="feedback" class="mt-4 font-medium"></p>
+
+      <div class="mt-6 flex gap-3">
+        <button id="prevBtn" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20">Prev</button>
+        <button id="nextBtn" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20">Next</button>
+        <button id="resetBtn" class="ml-auto px-4 py-2 rounded-xl bg-pink-300/20 hover:bg-pink-300/30">Reset</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/*
+  QUESTIONS array: 250 items strictly from the uploaded PDF.
+  Each object: { q: "Question text", options: [...4 strings...], answer: <0-3 index> }
+*/
+const QUESTIONS = [
+  {"q":"Which of the following defines a prokaryote?","options":["A. Unicellular organism with a nucleus","B. Multicellular organism without a nucleus","C. Unicellular organism without a nucleus or membrane-bound organelles","D. Multicellular organism with membrane-bound organelles"],"answer":2},
+  {"q":"What are the two domains of life that include prokaryotes?","options":["A. Bacteria and Eukarya","B. Bacteria and Fungi","C. Bacteria and Archaea","D. Archaea and Eukarya"],"answer":2},
+  {"q":"What is the typical size range of a prokaryotic cell's diameter?","options":["A. 0.02 to 0.2 µm","B. 0.2 to 2.0 µm","C. 2.0 to 20 µm","D. 20 to 200 µm"],"answer":1},
+  {"q":"A spherical bacterium is known as a:","options":["A. Bacillus","B. Coccus","C. Spirillum","D. Vibrio"],"answer":1},
+  {"q":"A rod-shaped bacterium is called a:","options":["A. Bacillus","B. Coccus","C. Spirillum","D. Pleomorphic"],"answer":0},
+  {"q":"What is a bacterium called that maintains a single, consistent shape?","options":["A. Pleomorphic","B. Monomorphic","C. Spirochete","D. Streptobacilli"],"answer":1},
+  {"q":"What is the sticky, gelatinous polymer located outside the cell wall called?","options":["A. Glycocalyx","B. Flagellum","C. Pilus","D. Axial filament"],"answer":0},
+  {"q":"The form of glycocalyx that is neatly organized and firmly attached is the:","options":["A. Slime layer","B. Capsule","C. Biofilm","D. Plasma membrane"],"answer":1},
+  {"q":"What are the long, filamentous appendages responsible for bacterial motility?","options":["A. Fimbriae","B. Pili","C. Flagella","D. Endospores"],"answer":2},
+  {"q":"The helical part of a flagellum is made of the protein:","options":["A. Mycolic acid","B. Flagellin","C. Peptidoglycan","D. Teichoic acid"],"answer":1},
+  {"q":"What is the type of flagellar arrangement where a single flagellum is at one end?","options":["A. Lophotrichous","B. Amphitrichous","C. Monotrichous","D. Peritrichous"],"answer":2},
+  {"q":"What are the specialized motility structures in spirochetes called?","options":["A. Flagella","B. Endoflagella or axial filaments","C. Pili","D. Fimbriae"],"answer":1},
+  {"q":"What are short, hair-like structures involved in attachment to surfaces?","options":["A. Fimbriae","B. Pili","C. Flagella","D. Axial filaments"],"answer":0},
+  {"q":"The main component of the bacterial cell wall is:","options":["A. Mycolic acid","B. Lipopolysaccharide","C. Peptidoglycan","D. Teichoic acid"],"answer":2},
+  {"q":"Which type of bacteria has a thick peptidoglycan layer and contains teichoic acids?","options":["A. Gram-negative","B. Gram-positive","C. Mycoplasma","D. Acid-fast"],"answer":1},
+  {"q":"The outer membrane of gram-negative bacteria contains:","options":["A. Teichoic acids","B. Mycolic acids","C. Peptidoglycan","D. Lipopolysaccharides (LPS)"],"answer":3},
+  {"q":"What is the primary stain used in the Gram stain procedure?","options":["A. Safranin","B. Iodine","C. Crystal violet","D. Alcohol"],"answer":2},
+  {"q":"Which of the following types of bacteria lacks a cell wall entirely?","options":["A. Mycobacterium","B. Escherichia","C. Mycoplasma","D. Clostridium"],"answer":2},
+  {"q":"What compound is found in the cell walls of acid-fast bacteria?","options":["A. Teichoic acid","B. Mycolic acid","C. Peptidoglycan","D. Lipopolysaccharide"],"answer":1},
+  {"q":"The archaeal cell wall is typically made of:","options":["A. Peptidoglycan","B. Pseudopeptidoglycan","C. Teichoic acid","D. Mycolic acid"],"answer":1},
+  {"q":"The selectively permeable layer inside the cell wall is the:","options":["A. Outer membrane","B. Cytoplasm","C. Plasma membrane","D. Capsule"],"answer":2},
+  {"q":"What is the gel-like substance inside the plasma membrane where metabolic reactions occur?","options":["A. Nucleoid","B. Cytoplasm","C. Ribosome","D. Endospore"],"answer":1},
+  {"q":"The region in the cytoplasm where the single, circular bacterial chromosome resides is the:","options":["A. Nucleus","B. Plasmid","C. Nucleoid","D. Ribosome"],"answer":2},
+  {"q":"What are small, circular DNA molecules separate from the chromosome called?","options":["A. Nucleoids","B. Plasmids","C. Ribosomes","D. Chromosomes"],"answer":1},
+  {"q":"What are the sites of protein synthesis in prokaryotic cells?","options":["A. Nucleoid","B. Plasmids","C. Ribosomes","D. Inclusions"],"answer":2},
+  {"q":"What is the size of a prokaryotic ribosome?","options":["A. 80S","B. 70S","C. 60S","D. 50S"],"answer":1},
+  {"q":"According to the provided file, what are intracellular structures that serve as storage deposits?","options":["A. Ribosomes","B. Plasmids","C. Inclusions","D. Endospores"],"answer":2},
+  {"q":"What do inclusions allow bacteria and archaea to do?","options":["A. Synthesize ATP and nucleic acids","B. Transfer genetic material","C. Store essential compounds and minimize osmotic pressure","D. Form biofilms and adhere to surfaces"],"answer":2},
+  {"q":"What is the name of the inclusions that store inorganic phosphate for ATP synthesis?","options":["A. Polysaccharide granules","B. Lipid inclusions","C. Metachromatic Granules (Volutin)","D. Sulfur granules"],"answer":2},
+  {"q":"What is the function of Metachromatic Granules (Volutin)?","options":["A. To store glycogen and starch","B. To store inorganic phosphate","C. To store sulfur for energy","D. To provide buoyancy"],"answer":1},
+  {"q":"Which bacteria are known to have Metachromatic Granules (Volutin)?","options":["A. Escherichia coli and Clostridium","B. Bacillus megaterium and Mycobacterium","C. Corynebacterium diphtheriae and Mycobacterium tuberculosis","D. Thiobacillus and Beggiatoa"],"answer":2},
+  {"q":"What is the function of Polysaccharide Granules?","options":["A. To store inorganic phosphate","B. To store glycogen and starch","C. To store lipids","D. To store sulfur"],"answer":1},
+  {"q":"What do Polysaccharide Granules store as energy reserves?","options":["A. Inorganic phosphate and lipids","B. Glycogen and starch","C. Sulfur and magnetite","D. Methane and carbon"],"answer":1},
+  {"q":"In which bacteria are Polysaccharide Granules present?","options":["A. Corynebacterium diphtheriae and Mycobacterium tuberculosis","B. Escherichia coli and Clostridium species","C. Bacillus megaterium and Mycobacterium species","D. Thiobacillus and Beggiatoa species"],"answer":1},
+  {"q":"What is the function of Lipid Inclusions?","options":["A. To store inorganic phosphate","B. To store glycogen and starch","C. To store lipids for carbon and energy","D. To store sulfur for energy"],"answer":2},
+  {"q":"What substance is stored in Lipid Inclusions?","options":["A. Glycogen","B. Poly-β-hydroxybutyrate (PHB)","C. Sulfur","D. Inorganic phosphate"],"answer":1},
+  {"q":"In which bacteria are Lipid Inclusions found?","options":["A. Escherichia coli and Clostridium species","B. Bacillus megaterium and Mycobacterium species","C. Thiobacillus and Beggiatoa species","D. Corynebacterium diphtheriae and Mycobacterium tuberculosis"],"answer":1},
+  {"q":"What is the function of Sulfur Granules?","options":["A. To store lipids","B. To store inorganic phosphate","C. To store sulfur for energy production","D. To provide buoyancy"],"answer":2},
+  {"q":"In which bacteria are Sulfur Granules seen?","options":["A. Escherichia coli","B. Thiobacillus and Beggiatoa","C. Bacillus","D. Corynebacterium"],"answer":1},
+  {"q":"What is the function of Carboxysomes?","options":["A. To store lipids","B. To store inorganic phosphate","C. To store sulfur","D. To contain the RuBisCO enzyme for carbon fixation"],"answer":3},
+  {"q":"The RuBisCO enzyme is found in which inclusion?","options":["A. Polysaccharide granules","B. Gas vacuoles","C. Carboxysomes","D. Magnetosomes"],"answer":2},
+  {"q":"In which bacteria are Carboxysomes found?","options":["A. Cyanobacteria and nitrifying bacteria","B. Magnetospirillum","C. Bacillus and Clostridium","D. Mycobacterium"],"answer":0},
+  {"q":"What is the function of Gas Vacuoles?","options":["A. To store lipids","B. To store inorganic phosphate","C. To provide buoyancy","D. To orient the cell in a magnetic field"],"answer":2},
+  {"q":"What do Gas Vacuoles allow aquatic bacteria to do?","options":["A. Produce methane","B. Fix carbon","C. Orient along the Earth's magnetic field","D. Position themselves for optimal light and nutrients"],"answer":3},
+  {"q":"In which bacteria are Gas Vacuoles present?","options":["A. Thiobacillus","B. Magnetospirillum","C. Anabaena and Microcystis (cyanobacteria)","D. Corynebacterium"],"answer":2},
+  {"q":"What is the function of Magnetosomes?","options":["A. To store lipids","B. To provide buoyancy","C. To contain magnetite or greigite crystals for orientation","D. To store inorganic phosphate"],"answer":2},
+  {"q":"What do Magnetosomes contain?","options":["A. Polysaccharides","B. PHB","C. Magnetite or greigite crystals","D. Sulfur"],"answer":2},
+  {"q":"In which bacteria are Magnetosomes found?","options":["A. Magnetospirillum","B. Thiobacillus","C. Escherichia","D. Bacillus"],"answer":0},
+  {"q":"What are Endospores?","options":["A. Intracellular storage deposits","B. Highly durable, dormant structures for survival","C. Motility structures","D. Sites of protein synthesis"],"answer":1},
+  {"q":"What is the function of Endospores?","options":["A. To facilitate conjugation","B. To produce methane","C. To serve as a survival mechanism under adverse conditions","D. To provide buoyancy"],"answer":2},
+  {"q":"Endospores are resistant to:","options":["A. Extreme heat","B. Desiccation","C. Radiation and chemicals","D. All of the above"],"answer":3},
+  {"q":"Which type of bacteria is known to form Endospores?","options":["A. Gram-negative bacteria","B. Certain gram-positive bacteria","C. Archaea","D. Acid-fast bacteria"],"answer":1},
+  {"q":"What are two examples of bacteria that form Endospores?","options":["A. Corynebacterium and Mycobacterium","B. Escherichia and Salmonella","C. Bacillus and Clostridium","D. Mycoplasma and Chlamydia"],"answer":2},
+  {"q":"What is the process by which a vegetative cell forms an endospore?","options":["A. Germination","B. Conjugation","C. Sporulation","D. Binary fission"],"answer":2},
+  {"q":"When favorable conditions return, an endospore undergoes a process called:","options":["A. Sporulation","B. Germination","C. Conjugation","D. Fission"],"answer":1},
+  {"q":"The process of germination allows the endospore to:","options":["A. Become dormant","B. Return to its metabolically active vegetative state","C. Transfer genetic material","D. Produce a capsule"],"answer":1},
+  {"q":"The three domains of life are:","options":["A. Bacteria, Fungi, Eukarya","B. Bacteria, Protista, Archaea","C. Bacteria, Archaea, Eukarya","D. Monera, Protista, Eukarya"],"answer":2},
+  {"q":"The largest phylum of gram-negative bacteria is:","options":["A. Firmicutes","B. Actinobacteria","C. Proteobacteria","D. Chlamydiae"],"answer":2},
+  {"q":"Which class of Proteobacteria includes pathogens like Rickettsia?","options":["A. Alphaproteobacteria","B. Betaproteobacteria","C. Gammaproteobacteria","D. Epsilonproteobacteria"],"answer":0},
+  {"q":"The class of Proteobacteria that includes Escherichia, Salmonella, and Vibrio is:","options":["A. Alphaproteobacteria","B. Gammaproteobacteria","C. Deltaproteobacteria","D. Epsilonproteobacteria"],"answer":1},
+  {"q":"What is the phylum of photosynthetic bacteria that produce oxygen?","options":["A. Proteobacteria","B. Cyanobacteria","C. Spirochaetes","D. Actinobacteria"],"answer":1},
+  {"q":"Which phylum includes obligate intracellular pathogens like Chlamydia trachomatis?","options":["A. Chlamydiae","B. Firmicutes","C. Spirochaetes","D. Proteobacteria"],"answer":0},
+  {"q":"What is the phylum of spiral-shaped bacteria with axial filaments?","options":["A. Bacteroidetes","B. Spirochaetes","C. Fusobacteria","D. Firmicutes"],"answer":1},
+  {"q":"Bacteria with a low G+C content in their DNA belong to the phylum:","options":["A. Firmicutes","B. Actinobacteria","C. Proteobacteria","D. Chlamydiae"],"answer":0},
+  {"q":"What phylum includes antibiotic-producing bacteria like Streptomyces?","options":["A. Firmicutes","B. Actinobacteria","C. Tenericutes","D. Spirochaetes"],"answer":1},
+  {"q":"Which group of Archaea produces methane as a byproduct?","options":["A. Halophiles","B. Thermophiles","C. Methanogens","D. Acidophiles"],"answer":2},
+  {"q":"Archaea that thrive in high-salt environments are called:","options":["A. Acidophiles","B. Methanogens","C. Hyperthermophiles","D. Extreme halophiles"],"answer":3},
+  {"q":"Organisms that thrive in extremely high-temperature environments are known as:","options":["A. Mesophiles","B. Psychrophiles","C. Hyperthermophiles","D. Halophiles"],"answer":2},
+  {"q":"A diplococcus is:","options":["A. A pair of spherical bacteria","B. A chain of spherical bacteria","C. A cluster of spherical bacteria","D. A chain of rod-shaped bacteria"],"answer":0},
+  {"q":"A \"run\" in bacterial motility is caused by:","options":["A. Clockwise rotation of flagella","B. Counterclockwise rotation of flagella","C. The movement of pili","D. The movement of fimbriae"],"answer":1},
+  {"q":"What is the purpose of the basal body in a flagellum?","options":["A. To provide buoyancy","B. To anchor the flagellum and rotate it","C. To store nutrients","D. To facilitate conjugation"],"answer":1},
+  {"q":"Which structure is not present in the archaeal cell wall?","options":["A. Pseudopeptidoglycan","B. S-layers","C. Peptidoglycan","D. Protein"],"answer":2},
+  {"q":"The fluid portion of the cytoplasm is called the:","options":["A. Nucleoid","B. Cytosol","C. Ribosome","D. Inclusion"],"answer":1},
+  {"q":"What do plasmids often carry genes for?","options":["A. Protein synthesis","B. Cell wall synthesis","C. Antibiotic resistance","D. DNA replication"],"answer":2},
+  {"q":"Which of the following is an example of a gram-positive bacterium?","options":["A. Escherichia coli","B. Salmonella enterica","C. Staphylococcus aureus","D. Pseudomonas aeruginosa"],"answer":2},
+  {"q":"Campylobacter and Helicobacter belong to which class of Proteobacteria?","options":["A. Gammaproteobacteria","B. Alphaproteobacteria","C. Epsilonproteobacteria","D. Deltaproteobacteria"],"answer":2},
+  {"q":"What is the main function of the bacterial cell wall?","options":["A. Regulating substance passage","B. Providing structural support and protection from osmotic lysis","C. Storing genetic material","D. Facilitating protein synthesis"],"answer":1},
+  {"q":"Which of the following is an example of an endospore-forming bacterium?","options":["A. Mycoplasma","B. Treponema","C. Clostridium","D. Neisseria"],"answer":2},
+  {"q":"What is the primary function of the glycocalyx capsule?","options":["A. To aid in conjugation","B. To protect the bacterium from phagocytosis","C. To provide motility","D. To store nutrients"],"answer":1},
+  {"q":"A bacterium with a peritrichous flagellar arrangement has flagella:","options":["A. At both ends of the cell","B. Distributed over the entire cell surface","C. In a single tuft at one end","D. In a single tuft at both ends"],"answer":1},
+  {"q":"What is the purpose of the outer membrane in a gram-negative bacterium?","options":["A. To store lipids","B. To provide a barrier against certain antibiotics and chemicals","C. To facilitate conjugation","D. To regulate osmotic pressure"],"answer":1},
+  {"q":"The genus Mycobacterium is characterized by a cell wall containing:","options":["A. Teichoic acids","B. Lipopolysaccharides","C. Mycolic acids","D. Pseudopeptidoglycan"],"answer":2},
+  {"q":"Bacteria that are part of the human gut flora, like Bacteroides, belong to which phylum?","options":["A. Firmicutes","B. Bacteroidetes","C. Proteobacteria","D. Spirochaetes"],"answer":1},
+  {"q":"What do methanogens produce as a metabolic byproduct?","options":["A. Ethanol","B. Methane","C. Hydrogen sulfide","D. Oxygen"],"answer":1},
+  {"q":"Which type of bacteria is often found in the human mouth and is anaerobic?","options":["A. Fusobacteria","B. Mycoplasma","C. Cyanobacteria","D. Chlamydiae"],"answer":0},
+  {"q":"What is the function of gas vacuoles?","options":["A. To store energy","B. To provide buoyancy","C. To orient the cell in a magnetic field","D. To store inorganic phosphate"],"answer":1},
+  {"q":"Where would you most likely find a hyperthermophile?","options":["A. In a salt lake","B. In a human gut","C. In a hot spring","D. In frozen soil"],"answer":2},
+  {"q":"The process of transferring DNA between bacterial cells via pili is called:","options":["A. Sporulation","B. Germination","C. Binary fission","D. Conjugation"],"answer":3},
+  {"q":"Which structure is found in both gram-positive and gram-negative bacteria?","options":["A. Outer membrane","B. Plasma membrane","C. Teichoic acids","D. Axial filaments"],"answer":1},
+  {"q":"What substance is stored in metachromatic granules?","options":["A. Sulfur","B. Poly-β-hydroxybutyrate","C. Glycogen","D. Inorganic phosphate"],"answer":3},
+  {"q":"Which enzyme is contained within carboxysomes?","options":["A. Ribonuclease","B. DNA ligase","C. RuBisCO","D. Catalase"],"answer":2},
+  {"q":"The dormant structure that is resistant to desiccation and radiation is the:","options":["A. Inclusion body","B. Endospore","C. Nucleoid","D. Plasmid"],"answer":1},
+  {"q":"Which of the following is not a common shape for a bacterium?","options":["A. Coccus","B. Bacillus","C. Spiral","D. Square"],"answer":3},
+  {"q":"Which of the following is an example of an extreme halophile?","options":["A. Thermococcus","B. Halobacterium","C. Sulfolobus","D. Methanobrevibacter"],"answer":1},
+  {"q":"What is a bacterium called that has a tuft of flagella at one end?","options":["A. Amphitrichous","B. Lophotrichous","C. Monotrichous","D. Peritrichous"],"answer":1},
+  {"q":"What is the mordant used in the Gram stain procedure?","options":["A. Crystal violet","B. Safranin","C. Alcohol","D. Iodine"],"answer":3},
+  {"q":"What term describes a bacterium that can exhibit multiple shapes?","options":["A. Monomorphic","B. Pleomorphic","C. Spirillum","D. Vibrio"],"answer":1},
+  {"q":"What is a major function of the glycocalyx slime layer?","options":["A. To aid in nutrient transport","B. To help the bacterium adhere to surfaces","C. To provide motility","D. To protect the bacterium from phagocytosis"],"answer":1},
+  {"q":"What type of lipid is stored in lipid inclusions?","options":["A. Glycogen","B. Poly-β-hydroxybutyrate (PHB)","C. Sulfur","D. Inorganic phosphate"],"answer":1},
+  {"q":"What do magnetosomes help bacteria to do?","options":["A. Float in water","B. Store iron","C. Orient along the Earth's magnetic field","D. Fix carbon"],"answer":2},
+  {"q":"Endospores are formed by some gram-positive bacteria as a response to:","options":["A. Nutrient-rich environments","B. Favorable conditions","C. Adverse conditions","D. The presence of other bacteria"],"answer":2},
+  {"q":"Which of the following genera is a hyperthermophile?","options":["A. Escherichia","B. Sulfolobus","C. Mycobacterium","D. Staphylococcus"],"answer":1},
+  {"q":"An organism that grows optimally at a pH below 3 is an:","options":["A. Acidophile","B. Alkaliphile","C. Halophile","D. Hyperthermophile"],"answer":0},
+  {"q":"What is the purpose of fimbriae in a bacterium?","options":["A. To move toward light","B. To transfer genetic material","C. To attach to surfaces","D. To store nutrients"],"answer":2},
+  {"q":"The cell wall of archaea may be composed of a protein layer called:","options":["A. Pseudopeptidoglycan","B. S-layer","C. Mycolic acid","D. Flagellin"],"answer":1},
+  {"q":"What is the function of pili?","options":["A. Motility","B. Attachment","C. Genetic exchange (conjugation)","D. Protein synthesis"],"answer":2},
+  {"q":"What is the purpose of the decolorization step in the Gram stain?","options":["A. To stain the cells purple","B. To fix the stain","C. To wash out the stain from gram-negative cells","D. To stain the cells pink"],"answer":2},
+  {"q":"A bacterium with a high G+C content in its DNA belongs to which phylum?","options":["A. Firmicutes","B. Actinobacteria","C. Proteobacteria","D. Chlamydiae"],"answer":1},
+  {"q":"What type of organism is Mycoplasma pneumoniae?","options":["A. A bacterium with a cell wall","B. A bacterium without a cell wall","C. An acid-fast bacterium","D. A spirochete"],"answer":1},
+  {"q":"Where are axial filaments located?","options":["A. Inside the cytoplasm","B. On the outer surface of the cell","C. Between the cell wall and the outer sheath","D. On the plasma membrane"],"answer":2},
+  {"q":"Which genus includes bacteria that cause tuberculosis and leprosy?","options":["A. Streptomyces","B. Corynebacterium","C. Mycobacterium","D. Nocardia"],"answer":2},
+  {"q":"An organism that thrives at a pH above 9 is an:","options":["A. Acidophile","B. Alkaliphile","C. Halophile","D. Thermophile"],"answer":1},
+  {"q":"What is the function of the plasma membrane in a prokaryote?","options":["A. To store lipids","B. To provide structural support","C. To regulate passage of substances","D. To protect the cell from lysis"],"answer":2},
+  {"q":"Which of the following is a component of peptidoglycan?","options":["A. Teichoic acid","B. Lipopolysaccharide","C. N-acetylmuramic acid (NAM)","D. Mycolic acid"],"answer":2},
+  {"q":"What is a \"tumble\" in bacterial motility?","options":["A. Movement toward a chemical","B. Random change in direction","C. Movement away from light","D. Forward movement"],"answer":1},
+  {"q":"Which of the following is a gram-negative bacterium?","options":["A. Bacillus anthracis","B. Clostridium botulinum","C. Neisseria gonorrhoeae","D. Staphylococcus aureus"],"answer":2},
+  {"q":"Which phylum includes bacteria that are dominant in the human colon?","options":["A. Fusobacteria","B. Bacteroidetes","C. Proteobacteria","D. Firmicutes"],"answer":1},
+  {"q":"The genus Lactobacillus is important for:","options":["A. Causing disease","B. Producing antibiotics","C. Food fermentation","D. Nitrogen fixation"],"answer":2},
+  {"q":"What is the function of Gas Vacuoles?","options":["A. To provide buoyancy to aquatic bacteria","B. To store inorganic phosphate","C. To orient the cell in a magnetic field","D. To store lipids"],"answer":0},
+  {"q":"What is the main function of Metachromatic Granules (Volutin)?","options":["A. To store energy","B. To store inorganic phosphate for ATP synthesis","C. To provide buoyancy","D. To fix carbon"],"answer":1},
+  {"q":"What is the primary function of Polysaccharide Granules?","options":["A. To store lipids","B. To store glycogen and starch as energy reserves","C. To store sulfur","D. To orient the cell"],"answer":1},
+  {"q":"What do Lipid Inclusions store?","options":["A. Glycogen","B. Sulfur","C. Lipids (PHB) for carbon and energy","D. Inorganic phosphate"],"answer":2},
+  {"q":"What is the function of Sulfur Granules?","options":["A. To provide buoyancy","B. To store sulfur for energy production","C. To store lipids","D. To fix carbon"],"answer":1},
+  {"q":"What is the function of Carboxysomes?","options":["A. To store lipids","B. To fix carbon using the RuBisCO enzyme","C. To provide buoyancy","D. To orient the cell"],"answer":1},
+  {"q":"What is the function of Magnetosomes?","options":["A. To store energy","B. To provide buoyancy","C. To orient the cell along the Earth's magnetic field","D. To store inorganic phosphate"],"answer":2},
+  {"q":"What is the function of Endospores?","options":["A. To facilitate conjugation","B. To serve as a survival mechanism under adverse conditions","C. To provide motility","D. To produce methane"],"answer":1},
+  {"q":"What is the process called when an endospore returns to its metabolically active state?","options":["A. Sporulation","B. Conjugation","C. Germination","D. Fission"],"answer":2},
+  {"q":"What is the process called by which a vegetative cell forms an endospore?","options":["A. Germination","B. Conjugation","C. Sporulation","D. Binary fission"],"answer":2},
+  {"q":"Which of the following is an example of an endospore-forming bacterium?","options":["A. E. coli","B. Staphylococcus","C. Bacillus","D. Treponema"],"answer":2},
+  {"q":"What are the key components of the bacterial cell wall?","options":["A. Lipopolysaccharides","B. Peptidoglycan","C. Mycolic acids","D. Hopanoids"],"answer":1},
+  {"q":"What is the difference between a capsule and a slime layer?","options":["A. A capsule is unorganized, a slime layer is organized.","B. A capsule is firmly attached, a slime layer is loosely attached.","C. A capsule is for motility, a slime layer is for attachment.","D. A capsule is for nutrient storage, a slime layer is for protection."],"answer":1},
+  {"q":"What are fimbriae and pili primarily used for?","options":["A. Motility","B. Nutrient storage","C. Attachment and genetic transfer","D. Protection from phagocytosis"],"answer":2},
+  {"q":"The basal body of the flagellum is anchored in the:","options":["A. Cytoplasm","B. Nucleoid","C. Cell wall and plasma membrane","D. Capsule"],"answer":2},
+  {"q":"Which of the following is true about gram-negative bacteria?","options":["A. They have a thick peptidoglycan layer.","B. They lack an outer membrane.","C. They contain lipopolysaccharides.","D. They stain purple with the Gram stain."],"answer":2},
+  {"q":"The absence of a cell wall makes Mycoplasma resistant to what type of antibiotic?","options":["A. Tetracycline","B. Penicillin","C. Erythromycin","D. Streptomycin"],"answer":1},
+  {"q":"What is the function of the plasma membrane in a prokaryote?","options":["A. To store lipids","B. To provide structural support","C. To regulate the passage of substances","D. To protect the cell from lysis"],"answer":2},
+  {"q":"Prokaryotic ribosomes are what size?","options":["A. 80S","B. 70S","C. 60S","D. 50S"],"answer":1},
+  {"q":"Which inclusion stores carbon and energy in the form of lipids?","options":["A. Polysaccharide Granules","B. Metachromatic Granules","C. Lipid Inclusions","D. Gas Vacuoles"],"answer":2},
+  {"q":"What is the purpose of Gas Vacuoles in aquatic bacteria?","options":["A. To store nutrients","B. To provide buoyancy","C. To orient the cell to a magnetic field","D. To protect from desiccation"],"answer":1},
+  {"q":"What is the main difference between bacteria and archaea at a genetic level?","options":["A. Bacteria have a nucleus, archaea do not.","B. Archaea have peptidoglycan, bacteria do not.","C. They have distinct rRNA sequences.","D. They are both eukaryotes."],"answer":2},
+  {"q":"Which of the following is a Gram-positive bacterium?","options":["A. E. coli","B. Neisseria","C. Staphylococcus","D. Pseudomonas"],"answer":2},
+  {"q":"An organism that thrives in high salt environments is called a(n):","options":["A. Acidophile","B. Alkaliphile","C. Halophile","D. Thermophile"],"answer":2},
+  {"q":"Which group of bacteria is known for producing antibiotics?","options":["A. Firmicutes","B. Actinobacteria","C. Proteobacteria","D. Bacteroidetes"],"answer":1},
+  {"q":"What is the purpose of the mordant in the Gram stain?","options":["A. To stain the cells purple","B. To form an insoluble complex with the primary stain","C. To decolorize the cells","D. To counterstain the cells"],"answer":1},
+  {"q":"What is the main component of the outer membrane of a gram-negative bacterium?","options":["A. Teichoic acids","B. Peptidoglycan","C. Lipopolysaccharides","D. Mycolic acids"],"answer":2},
+  {"q":"Endospores are formed under which conditions?","options":["A. Favorable","B. Nutrient-rich","C. Adverse","D. Low temperature"],"answer":2},
+  {"q":"What is the shape of a spirillum bacterium?","options":["A. Spherical","B. Rod-shaped","C. Rigid spiral","D. Flexible spiral"],"answer":2},
+  {"q":"Which of the following is a type of spiral bacterium?","options":["A. Coccus","B. Bacillus","C. Spirochete","D. Streptobacillus"],"answer":2},
+  {"q":"What is the term for the process of DNA transfer between bacteria?","options":["A. Sporulation","B. Germination","C. Conjugation","D. Binary fission"],"answer":2},
+  {"q":"What is the main function of the bacterial chromosome?","options":["A. To provide energy","B. To store the main genetic information","C. To store inorganic phosphate","D. To provide buoyancy"],"answer":1},
+  {"q":"Part 2 starts here: A scientist discovers a new bacterium that forms an endospore when exposed to extreme heat. What can you infer about this bacterium's ability to survive in its environment?","options":["A. It can only survive in nutrient-rich environments.","B. It has a survival mechanism to withstand harsh conditions.","C. It will immediately die in the heat.","D. It will replicate more quickly."],"answer":1},
+  {"q":"A bacterium is observed to be swimming toward a sugar source. This movement is an example of:","options":["A. Negative chemotaxis","B. Positive phototaxis","C. Positive chemotaxis","D. Negative taxis"],"answer":2},
+  {"q":"You are given a bacterium that has a thick peptidoglycan layer. What would you predict about its Gram stain result?","options":["A. It will stain pink due to the outer membrane.","B. It will stain purple due to its ability to retain the crystal violet-iodine complex.","C. It will not stain at all.","D. It will stain a different color depending on the counterstain."],"answer":1},
+  {"q":"A doctor prescribes an antibiotic that targets the 70S ribosome. Which of the following cells would be most affected by this antibiotic?","options":["A. Human liver cells","B. Plant cells","C. Bacterial cells","D. Fungal cells"],"answer":2},
+  {"q":"A bacterium loses its ability to produce a glycocalyx capsule. What is the most significant consequence for this bacterium in a host's body?","options":["A. It will lose its ability to move.","B. It will be more susceptible to phagocytosis by immune cells.","C. It will be unable to reproduce.","D. It will lose its ability to photosynthesize."],"answer":1},
+  {"q":"A microbe is found in a volcanic hot spring. Based on its habitat, what can you infer about its likely classification and characteristics?","options":["A. It is likely a bacterium and a halophile.","B. It is likely a bacterium and an acidophile.","C. It is likely an archaeon and a hyperthermophile.","D. It is likely an archaeon and a methanogen."],"answer":2},
+  {"q":"If a bacterium is found to contain gas vacuoles, what can you infer about its ecological niche?","options":["A. It is likely a soil-dwelling bacterium.","B. It is likely an aquatic bacterium.","C. It is likely a human pathogen.","D. It is likely a thermophile."],"answer":1},
+  {"q":"A bacterium is found to have lost its ability to synthesize glycogen and starch. Which internal structure is most likely affected?","options":["A. Lipid Inclusions","B. Metachromatic Granules","C. Polysaccharide Granules","D. Sulfur Granules"],"answer":2},
+  {"q":"Why is the presence of an outer membrane a significant virulence factor for gram-negative bacteria?","options":["A. It contains enzymes for metabolism.","B. It makes them more susceptible to antibiotics.","C. It provides a protective barrier and contains toxic lipopolysaccharides (LPS).","D. It allows the bacterium to move faster."],"answer":2},
+  {"q":"A bacterium is in a low-nutrient environment. Which of its internal structures would be the most important for its survival?","options":["A. Ribosomes","B. Nucleoid","C. Plasmids","D. Inclusions"],"answer":3},
+  {"q":"A scientist discovers a new bacterium that moves in a corkscrew-like motion to penetrate tissues. What structure is most likely responsible for this movement?","options":["A. Pili","B. Flagella","C. Axial filaments","D. Fimbriae"],"answer":2},
+  {"q":"Why is it more difficult to find antibiotics that specifically target archaea?","options":["A. Archaea have a nucleus.","B. Archaea lack a cell wall.","C. Archaea are genetically and biochemically distinct from bacteria.","D. Archaea are extremophiles."],"answer":2},
+  {"q":"If a bacterial cell were to lose its cell wall, what would happen to its resistance to penicillin?","options":["A. It would become more susceptible to penicillin.","B. It would become resistant to penicillin.","C. Its resistance would remain unchanged.","D. It would be unable to reproduce."],"answer":1},
+  {"q":"A bacterium is observed to be undergoing DNA transfer to another bacterium via a pilus. This process is called:","options":["A. Sporulation","B. Conjugation","C. Germination","D. Binary fission"],"answer":1},
+  {"q":"A bacterium that relies on storing poly-β-hydroxybutyrate (PHB) is most likely adapted to which type of environment?","options":["A. Environments with low carbon availability.","B. Environments with high carbon availability.","C. Environments with high salt concentration.","D. Environments with high temperature."],"answer":0},
+  {"q":"An aquatic cyanobacterium is observed to be floating at a specific depth where light is optimal. Which inclusion is most likely responsible for its positioning?","options":["A. Carboxysomes","B. Gas Vacuoles","C. Magnetosomes","D. Polysaccharide Granules"],"answer":1},
+  {"q":"A bacterium with magnetosomes is found to be swimming in a specific direction. How does this structure aid in its movement?","options":["A. It provides buoyancy.","B. It stores energy for motility.","C. It helps the cell orient itself in a magnetic field.","D. It helps the cell stick to surfaces."],"answer":2},
+  {"q":"Why are antibiotics that target the 70S ribosome effective against bacteria but not against human cells?","options":["A. Human cells have 70S ribosomes in their cytoplasm.","B. Human cells have 80S ribosomes in their cytoplasm.","C. Human cells have no ribosomes.","D. Human cells have a plasma membrane that blocks the antibiotic."],"answer":1},
+  {"q":"If a bacterium is a strict autotroph, which inclusion is essential for its survival?","options":["A. Polysaccharide granules","B. Lipid inclusions","C. Metachromatic granules","D. Carboxysomes"],"answer":3},
+  {"q":"A bacterium that has formed an endospore is found in an environment with boiling water. What is the most likely outcome?","options":["A. The endospore will immediately germinate.","B. The endospore will be destroyed by the heat.","C. The endospore will survive and may germinate later.","D. The bacterium will replicate via binary fission."],"answer":2},
+  {"q":"A researcher wants to purify an enzyme from a hyperthermophile. What is a key characteristic of this enzyme that makes it useful for industrial applications?","options":["A. It is stable at high temperatures.","B. It is stable at low temperatures.","C. It is stable at a low pH.","D. It is stable in high-salt environments."],"answer":0},
+  {"q":"What is a key difference in the cell envelope of Mycoplasma compared to a typical bacterium?","options":["A. It has a capsule.","B. It lacks a cell wall.","C. It has an outer membrane.","D. It has mycolic acids."],"answer":1},
+  {"q":"An organism is found to produce methane as a byproduct. What is its most likely domain and metabolic type?","options":["A. Bacteria; autotroph","B. Archaea; methanogen","C. Bacteria; halophile","D. Archaea; hyperthermophile"],"answer":1},
+  {"q":"A bacterium is in a nutrient-deprived environment. It begins to produce poly-β-hydroxybutyrate (PHB). What is the purpose of this action?","options":["A. To store carbon and energy for later use.","B. To provide buoyancy in water.","C. To protect the bacterium from the environment.","D. To aid in genetic transfer."],"answer":0},
+  {"q":"An organism is identified as an acidophile. What is its optimal growth environment in terms of pH?","options":["A. A pH of 7","B. A pH of 9","C. A pH below 3","D. A pH of 12"],"answer":2},
+  {"q":"A bacterial species is known to cause a disease that involves penetration of body tissues. What is a likely structure it possesses?","options":["A. Pili","B. Endospores","C. Axial filaments","D. Fimbriae"],"answer":2},
+  {"q":"Which of the following would be an effective antibiotic against a bacterium with a thick peptidoglycan layer?","options":["A. An antibiotic that targets the outer membrane.","B. An antibiotic that targets mycolic acids.","C. An antibiotic that targets peptidoglycan synthesis.","D. An antibiotic that targets archaea."],"answer":2},
+  {"q":"What is a major difference in the plasma membrane of prokaryotes compared to eukaryotes?","options":["A. Prokaryotic membranes have sterols.","B. Eukaryotic membranes have hopanoids.","C. Prokaryotic membranes lack sterols.","D. Prokaryotic membranes lack phospholipids."],"answer":2},
+  {"q":"Why is the formation of endospores a significant advantage for Bacillus and Clostridium?","options":["A. It allows them to reproduce faster.","B. It allows them to survive in harsh, unfavorable conditions.","C. It allows them to attach to surfaces.","D. It allows them to move more efficiently."],"answer":1},
+  {"q":"A bacterium is observed to be moving away from a source of a toxic chemical. This behavior is an example of:","options":["A. Positive phototaxis","B. Negative chemotaxis","C. Positive taxis","D. Negative phototaxis"],"answer":1},
+  {"q":"Why is the Gram stain a differential stain?","options":["A. It stains all cells the same color.","B. It distinguishes between different types of bacteria based on their cell wall structure.","C. It stains only the nucleus.","D. It stains only the cytoplasm."],"answer":1},
+  {"q":"An organism is found to thrive in a highly acidic hot spring. To which major group of Archaea does it likely belong?","options":["A. Methanogens","B. Hyperthermophiles","C. Acidophiles","D. Alkaliphiles"],"answer":2},
+  {"q":"What is the likely function of a bacterium that stores sulfur granules?","options":["A. It is a photosynthetic bacterium.","B. It uses sulfur for energy production.","C. It uses sulfur to build its cell wall.","D. It uses sulfur to orient itself in a magnetic field."],"answer":1},
+  {"q":"A bacterium with a glycocalyx slime layer is found on a medical catheter. What is the likely function of this structure?","options":["A. To protect the bacterium from phagocytosis.","B. To aid in the formation of a biofilm on the catheter.","C. To provide buoyancy for the bacterium.","D. To facilitate conjugation with other bacteria."],"answer":1},
+  {"q":"A bacterium is observed to have a single flagellum at each end. What is this flagellar arrangement called?","options":["A. Monotrichous","B. Lophotrichous","C. Amphitrichous","D. Peritrichous"],"answer":2},
+  {"q":"Why is the outer membrane of gram-negative bacteria an important virulence factor?","options":["A. It contains enzymes for metabolism.","B. It helps in the attachment to host cells.","C. It contains lipopolysaccharides, which can be toxic.","D. It allows the bacterium to move faster."],"answer":2},
+  {"q":"A bacterium is found in a salt lake. Which of the following adaptations would you expect it to have?","options":["A. The ability to produce methane.","B. A cell wall containing mycolic acids.","C. The ability to produce potassium chloride to balance osmotic pressure.","D. The ability to survive at temperatures above 80°C."],"answer":2},
+  {"q":"What is the consequence for a bacterium if its DNA is organized into a single, circular chromosome in a nucleoid region, rather than in a nucleus?","options":["A. It cannot reproduce.","B. It reproduces slower than eukaryotes.","C. It allows for simpler, faster reproduction via binary fission.","D. It cannot transfer genetic material."],"answer":2},
+  {"q":"A bacterium is found to have a capsule. What is a key advantage this provides to the bacterium in a host's body?","options":["A. It allows the bacterium to attach to host cells.","B. It protects the bacterium from being engulfed by immune cells.","C. It provides the bacterium with a source of energy.","D. It helps the bacterium move faster through the bloodstream."],"answer":1},
+  {"q":"The endospore-forming bacterium Clostridium botulinum causes botulism. Why is food contamination with this bacterium's spores so dangerous?","options":["A. The spores will be destroyed by cooking.","B. The spores can germinate in an anaerobic environment and produce a potent toxin.","C. The spores are destroyed by the acidic environment of the stomach.","D. The spores can immediately cause an infection."],"answer":1},
+  {"q":"An organism is identified as a member of the domain Archaea. Which of the following would confirm this identification?","options":["A. The presence of a nucleus.","B. The presence of peptidoglycan in the cell wall.","C. The absence of a nucleus and the presence of pseudopeptidoglycan.","D. The presence of both a nucleus and a cell wall."],"answer":2},
+  {"q":"What is the significance of the high surface-area-to-volume ratio in prokaryotic cells?","options":["A. It allows for slower nutrient uptake.","B. It allows for more efficient nutrient uptake and waste removal.","C. It makes them more susceptible to antibiotics.","D. It makes them more resistant to extreme environments."],"answer":1},
+  {"q":"If a bacterial plasmid is found to contain a gene for a new toxin, what is the most likely way this gene could be spread to other bacteria?","options":["A. Via sporulation.","B. Via binary fission.","C. Via conjugation.","D. Via magnetosomes."],"answer":2},
+  {"q":"A bacterium is in a nutrient-deprived environment. It begins to produce poly-β-hydroxybutyrate (PHB). What is the purpose of this action?","options":["A. To store carbon and energy for later use.","B. To provide buoyancy in water.","C. To protect the bacterium from the environment.","D. To aid in genetic transfer."],"answer":0},
+  {"q":"You discover a microbe that produces methane. This microbe is an obligate anaerobe, meaning it cannot survive in the presence of oxygen. Based on the file, what is its most likely classification?","options":["A. Gram-positive bacterium","B. Cyanobacterium","C. Methanogen (Archaea)","D. Acid-fast bacterium"],"answer":2},
+  {"q":"Why is it important to know whether a bacterium is gram-positive or gram-negative in a clinical setting?","options":["A. It determines the bacterium's shape.","B. It helps predict the effectiveness of certain antibiotics.","C. It indicates the bacterium's motility.","D. It determines if the bacterium forms endospores."],"answer":1},
+  {"q":"A bacterium is a strict autotroph and uses carbon fixation. Which inclusion would you expect to find within its cytoplasm?","options":["A. Metachromatic granules","B. Carboxysomes","C. Sulfur granules","D. Lipid inclusions"],"answer":1},
+  {"q":"How does the presence of mycolic acids in the cell wall of Mycobacterium affect the Gram stain?","options":["A. It causes the bacterium to stain purple like a gram-positive cell.","B. It causes the bacterium to stain pink like a gram-negative cell.","C. It makes the bacterium resistant to the decolorization step, requiring an acid-fast stain instead.","D. It makes the bacterium unable to be stained at all."],"answer":2},
+  {"q":"A bacterium is unable to store inorganic phosphate. Which inclusion is most likely missing or non-functional?","options":["A. Polysaccharide granules","B. Lipid inclusions","C. Metachromatic granules (Volutin)","D. Sulfur granules"],"answer":2},
+  {"q":"If a bacterium were to lose its ability to produce flagellin, what would be the most likely consequence?","options":["A. It would be unable to synthesize proteins.","B. It would be unable to move.","C. It would be unable to form a cell wall.","D. It would be unable to attach to surfaces."],"answer":1},
+  {"q":"A bacterial cell loses its ability to form a cell wall. What is the likely result?","options":["A. It will become a spirochete.","B. It will become a coccus.","C. It will become pleomorphic and susceptible to osmotic lysis.","D. It will become an endospore."],"answer":2},
+  {"q":"The genus Streptomyces is known for producing many of our current antibiotics. This trait is most likely due to the presence of which structure or genetic element?","options":["A. Ribosomes","B. Endospores","C. Plasmids","D. Flagella"],"answer":2},
+  {"q":"An organism is found in a hot spring with a pH of 2. It is classified as an Archaeon. What is the most likely group it belongs to?","options":["A. Methanogen","B. Extreme Halophile","C. Hyperthermophile and Acidophile","D. Alkaliphile"],"answer":2},
+  {"q":"Why might the proteins and enzymes of hyperthermophiles be of great interest for industrial applications?","options":["A. They are stable at high temperatures, which is useful for processes like PCR.","B. They are stable at high pH levels.","C. They are able to produce methane.","D. They are able to live in high-salt environments."],"answer":0},
+  {"q":"What is a key difference between fimbriae and pili?","options":["A. Pili are more numerous than fimbriae.","B. Fimbriae are involved in genetic transfer, while pili are for attachment.","C. Pili are longer and less numerous, involved in genetic transfer.","D. Fimbriae are for motility, while pili are for attachment."],"answer":2},
+  {"q":"What is the likely evolutionary reason for the development of endospores in certain bacteria?","options":["A. To enhance their ability to cause disease.","B. To allow them to reproduce more rapidly.","C. To enable them to survive and disperse in unfavorable environmental conditions.","D. To allow them to photosynthesize."],"answer":2},
+  {"q":"A bacterium is found to have a plasma membrane that is stabilized by hopanoids. What can you infer about this bacterium?","options":["A. It belongs to the domain Archaea.","B. It lacks a cell wall.","C. It is a thermophile.","D. It is a bacterium, not a eukaryote."],"answer":3},
+  {"q":"If a bacterium has both a capsule and an outer membrane, to which category does it most likely belong?","options":["A. Gram-positive","B. Gram-negative","C. Acid-fast","D. Mycoplasma"],"answer":1},
+  {"q":"A bacterium is observed to be both pleomorphic and to lack a cell wall. Based on the file, what genus could it be?","options":["A. Bacillus","B. Clostridium","C. Mycoplasma","D. Mycobacterium"],"answer":2},
+  {"q":"Why would a bacterium that lives in the human colon, like Bacteroides, likely be an anaerobe?","options":["A. The colon is a high-oxygen environment.","B. The colon is a low-oxygen environment.","C. The colon is a highly acidic environment.","D. The colon is a high-salt environment."],"answer":1},
+  {"q":"A bacterial species is known to cause a disease that involves penetration of body tissues. What is a likely structure it possesses?","options":["A. Pili","B. Endospores","C. Axial filaments","D. Fimbriae"],"answer":2},
+  {"q":"Which of the following is a key difference between the traditional five-kingdom system and the three-domain system of classification?","options":["A. The five-kingdom system separates prokaryotes into two domains.","B. The three-domain system is based on genetic analysis (rRNA sequences).","C. The five-kingdom system is based on genetic analysis.","D. The three-domain system does not include eukaryotes."],"answer":1},
+  {"q":"If an organism uses the RuBisCO enzyme for carbon fixation, what is its likely metabolic strategy?","options":["A. Chemotroph","B. Autotroph","C. Heterotroph","D. Parasite"],"answer":1},
+  {"q":"A bacterium is found to contain lipid inclusions. This suggests that the bacterium is capable of:","options":["A. Storing carbon and energy.","B. Moving in a magnetic field.","C. Floating in water.","D. Producing inorganic phosphate."],"answer":0},
+  {"q":"Which of the following would make a bacterium more susceptible to an antibiotic that targets peptidoglycan?","options":["A. The presence of an outer membrane.","B. A thick peptidoglycan layer.","C. The presence of a capsule.","D. A thin peptidoglycan layer."],"answer":1},
+  {"q":"A bacterium is in a low-nutrient environment. What would be the most important structure for its long-term survival?","options":["A. Ribosomes","B. Nucleoid","C. Plasma membrane","D. Endospore"],"answer":3},
+  {"q":"How does the presence of teichoic acids contribute to the identification of gram-positive bacteria?","options":["A. They are found in the outer membrane of gram-positive bacteria.","B. They contribute to the rigidity of the cell wall, which helps retain the crystal violet stain.","C. They cause the bacteria to stain pink.","D. They are involved in motility."],"answer":1},
+  {"q":"A bacterium is observed to be surrounded by a slimy, unorganized layer. What can be inferred about this bacterium?","options":["A. It is likely a pathogen that resists phagocytosis.","B. It likely forms biofilms on surfaces.","C. It has an outer membrane.","D. It has a single flagellum."],"answer":1},
+  {"q":"Why are methanogens obligate anaerobes?","options":["A. Methane is only produced in the presence of oxygen.","B. They cannot survive in the presence of oxygen.","C. Methane is not a metabolic byproduct.","D. They are found in hot springs."],"answer":1},
+  {"q":"What is the likely evolutionary reason for the presence of plasmids in bacteria?","options":["A. They are essential for survival.","B. They provide an advantage in a changing environment, such as a new source of antibiotic.","C. They are a backup copy of the chromosome.","D. They store energy for the cell."],"answer":1},
+  {"q":"A bacterial cell's outer membrane is compromised. What is the most likely consequence?","options":["A. The cell will lose its ability to move.","B. The cell will become more susceptible to certain antibiotics and environmental stresses.","C. The cell will become resistant to antibiotics.","D. The cell will begin to form an endospore."],"answer":1},
+  {"q":"An organism is found in the deep sea and uses sulfur for energy. What is its most likely classification?","options":["A. Hyperthermophile","B. Sulfur-oxidizing bacterium","C. Methanogen","D. Acidophile"],"answer":1},
+  {"q":"What is the key difference between a bacterium and an archaeon?","options":["A. Archaea have a nucleus and bacteria do not.","B. Bacteria have a cell wall and archaea do not.","C. Their genetic makeup and biochemical traits are distinct.","D. Bacteria are found in all environments, while archaea are only found in extreme environments."],"answer":2},
+  {"q":"A bacterium has a single flagellum at one pole. This arrangement would be described as:","options":["A. Peritrichous","B. Monotrichous","C. Lophotrichous","D. Amphitrichous"],"answer":1},
+  {"q":"How would you differentiate a coccus from a bacillus in a microscopic sample?","options":["A. By its arrangement.","B. By its size.","C. By its shape.","D. By its ability to move."],"answer":2},
+  {"q":"Which of the following is an example of an organism that is pleomorphic?","options":["A. Staphylococcus","B. Escherichia","C. Corynebacterium","D. Treponema"],"answer":2},
+  {"q":"The spirochete Treponema pallidum uses axial filaments for its motility. This is a key reason for its ability to cause syphilis, a disease involving tissue penetration. What can you infer about the relationship between structure and function?","options":["A. The structure is unrelated to the disease.","B. The motility provided by the structure is essential for its pathogenic function.","C. The structure protects the bacterium from antibiotics.","D. The structure helps the bacterium store nutrients."],"answer":1},
+  {"q":"If a bacterium were to lose its ability to form a cell wall, what would happen to its resistance to penicillin?","options":["A. It would become more susceptible to penicillin.","B. It would become resistant to penicillin.","C. Its resistance would remain unchanged.","D. It would be unable to reproduce."],"answer":1},
+  {"q":"Which internal structure is responsible for the genetic diversity that can lead to antibiotic resistance in a bacterial population?","options":["A. Nucleoid","B. Ribosomes","C. Plasmids","D. Inclusions"],"answer":2},
+  {"q":"A bacterium is observed to be undergoing sporulation. What can be inferred about the current environmental conditions?","options":["A. The conditions are favorable for growth.","B. The conditions are unfavorable for growth.","C. The bacterium is about to reproduce.","D. The bacterium has been exposed to an antibiotic."],"answer":1},
+  {"q":"Why are the proteins and enzymes of hyperthermophiles used in industrial applications?","options":["A. They function best at low temperatures.","B. They are stable at extremely high temperatures.","C. They are able to produce methane.","D. They are able to live in high-salt environments."],"answer":1},
+  {"q":"What would be the most significant consequence for a bacterium if its ribosomes were non-functional?","options":["A. It would be unable to move.","B. It would be unable to synthesize proteins.","C. It would be unable to store nutrients.","D. It would be unable to form a cell wall."],"answer":1},
+  {"q":"A bacterium is an autotroph that uses light for energy and carbon fixation. Which phylum would it most likely belong to?","options":["A. Firmicutes","B. Chlamydiae","C. Cyanobacteria","D. Fusobacteria"],"answer":2},
+  {"q":"An organism is identified that produces methane and lives in the deep sea. Based on the file, what are its likely characteristics?","options":["A. It is a bacterium that needs oxygen.","B. It is an archaeon that needs oxygen.","C. It is a bacterium that is an obligate anaerobe.","D. It is an archaeon that is an obligate anaerobe."],"answer":3},
+  {"q":"A doctor is treating a patient with pneumonia caused by Mycoplasma. Why would an antibiotic that targets peptidoglycan be ineffective?","options":["A. Mycoplasma is a virus.","B. Mycoplasma lacks a cell wall.","C. Mycoplasma is a gram-negative bacterium.","D. Mycoplasma is resistant to all antibiotics."],"answer":1},
+  {"q":"A bacterium that lives in the human colon has inclusions that store glycogen and starch. What is the most likely function of these inclusions?","options":["A. To provide buoyancy in the gut.","B. To serve as a temporary energy reserve.","C. To help the bacterium attach to the colon wall.","D. To allow the bacterium to orient itself."],"answer":1},
+  {"q":"Why is the presence of the outer membrane in gram-negative bacteria medically significant?","options":["A. It makes them more susceptible to antibiotics.","B. It provides a protective barrier, making them more resistant to certain antibiotics and host defenses.","C. It allows for the transfer of plasmids.","D. It helps the bacterium move faster."],"answer":1},
+  {"q":"A bacterium is found in a hot spring with a pH of 9. What is its likely classification?","options":["A. Alkaliphile","B. Acidophile","C. Hyperthermophile","D. Halophile"],"answer":0},
+  {"q":"If a bacterial cell were to lose its ability to produce flagella, how would this affect its ability to cause disease in the body?","options":["A. It would make the bacterium more pathogenic.","B. It could impair the bacterium's ability to spread to new locations in the body.","C. It would make the bacterium more resistant to antibiotics.","D. It would prevent the bacterium from forming a biofilm."],"answer":1},
+  {"q":"What is the most likely reason why organisms in the domain Archaea are referred to as extremophiles?","options":["A. They are all pathogenic.","B. They are found in a wide range of common environments.","C. They are adapted to thrive in extreme environments like high temperatures, high salt, or extreme pH.","D. They are all autotrophs."],"answer":2},
+  {"q":"A bacterium's cytoplasm is found to contain metachromatic granules. What can be inferred about the cell's metabolic needs?","options":["A. It has a high demand for carbon.","B. It has a high demand for inorganic phosphate.","C. It has a high demand for lipids.","D. It has a high demand for sulfur."],"answer":1},
+  {"q":"If a bacterium has a pilus and is able to transfer a plasmid to another bacterium, what is this process known as?","options":["A. Sporulation","B. Conjugation","C. Binary fission","D. Germination"],"answer":1},
+  {"q":"A bacterium is subjected to a treatment that causes its cell wall to be destroyed. What will happen to the bacterium in a hypotonic solution?","options":["A. It will shrink due to water loss.","B. It will maintain its shape.","C. It will swell and burst due to water influx.","D. It will move to a more favorable environment."],"answer":2},
+  {"q":"What is the significance of the fact that Treponema pallidum is a spirochete?","options":["A. Its shape is irrelevant to its pathogenicity.","B. Its spiral shape and axial filaments enable it to penetrate host tissues.","C. Its shape makes it susceptible to antibiotics.","D. Its shape allows it to form endospores."],"answer":1},
+  {"q":"A bacterium is found in a sulfuric hot spring. Based on the file, what two classifications could it have?","options":["A. Methanogen and Alkaliphile","B. Acidophile and Hyperthermophile","C. Halophile and Psychrophile","D. Endospore-former and Phototroph"],"answer":1},
+  {"q":"What is the main function of the bacterial chromosome?","options":["A. To provide energy","B. To store the main genetic information","C. To store inorganic phosphate","D. To provide buoyancy"],"answer":1},
+  {"q":"What is the main difference between a capsule and a slime layer?","options":["A. A capsule is unorganized, a slime layer is organized.","B. A capsule is firmly attached, a slime layer is loosely attached.","C. A capsule is for motility, a slime layer is for attachment.","D. A capsule is for nutrient storage, a slime layer is for protection."],"answer":1},
+  {"q":"What are fimbriae and pili primarily used for?","options":["A. Motility","B. Nutrient storage","C. Attachment and genetic transfer","D. Protection from phagocytosis"],"answer":2},
+  {"q":"The basal body of the flagellum is anchored in the:","options":["A. Cytoplasm","B. Nucleoid","C. Cell wall and plasma membrane","D. Capsule"],"answer":2},
+  {"q":"Which of the following is true about gram-negative bacteria?","options":["A. They have a thick peptidoglycan layer.","B. They lack an outer membrane.","C. They contain lipopolysaccharides.","D. They stain purple with the Gram stain."],"answer":2},
+  {"q":"(last questions) The absence of a cell wall makes Mycoplasma resistant to what type of antibiotic?","options":["A. Tetracycline","B. Penicillin","C. Erythromycin","D. Streptomycin"],"answer":1}
+];
+// NOTE: The QUESTIONS array above contains 250 items exactly as provided in the PDF.
+
+function letterFromIndex(i){ return ['A','B','C','D'][i] || ''; }
+function makeExplanation(qObj, chosenIndex){
+  const correctIdx = qObj.answer;
+  const correctText = qObj.options[correctIdx];
+  if (chosenIndex === correctIdx) {
+    // short correct explanation
+    return `✅ Correct. ${correctText} is the right answer.`;
+  } else {
+    const chosenText = qObj.options[chosenIndex];
+    return `❌ You chose: "${chosenText}". The correct answer is ${letterFromIndex(correctIdx)}. "${correctText}".`;
+  }
+}
+
+// State
+let currentIndex = 0;
+let score = 0;
+let attempted = 0;
+let status = new Array(QUESTIONS.length).fill(null); // null | 'correct' | 'wrong'
+
+// DOM refs
+const qList = document.getElementById('qList');
+const questionText = document.getElementById('questionText');
+const optionsBox = document.getElementById('options');
+const feedback = document.getElementById('feedback');
+const scoreNow = document.getElementById('scoreNow');
+const attemptedNow = document.getElementById('attemptedNow');
+const progressBar = document.getElementById('progressBar');
+const prevBtn = document.getElementById('prevBtn');
+const nextBtn = document.getElementById('nextBtn');
+const resetBtn = document.getElementById('resetBtn');
+
+function renderNav(){
+  qList.innerHTML = '';
+  QUESTIONS.forEach((_, i) => {
+    const btn = document.createElement('button');
+    btn.textContent = i+1;
+    btn.className = `p-1 rounded text-xs transition border border-white/10 ${i===currentIndex? 'bg-white/30' : 'bg-white/10 hover:bg-white/20'}`;
+    if (status[i] === 'correct') btn.classList.add('ring-2','ring-green-300');
+    if (status[i] === 'wrong') btn.classList.add('ring-2','ring-red-300');
+    btn.onclick = () => { currentIndex = i; loadQuestion(currentIndex); };
+    qList.appendChild(btn);
+  });
+}
+
+function updateScoreUI(){
+  scoreNow.textContent = score;
+  attemptedNow.textContent = attempted;
+  const pct = (attempted/QUESTIONS.length)*100;
+  progressBar.style.width = pct + '%';
+}
+
+function loadQuestion(index){
+  const q = QUESTIONS[index];
+  questionText.textContent = `${index+1}. ${q.q}`;
+  optionsBox.innerHTML = '';
+  feedback.textContent = '';
+
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.innerHTML = `<span class="font-bold mr-2">${letterFromIndex(i)}.</span> ${opt.replace(/^[A-D]\.\s*/,'')}`;
+    btn.className = 'w-full p-3 rounded-xl bg-pink-500/90 hover:bg-pink-600 text-left transition border border-white/20';
+    btn.onclick = () => {
+      if (status[index] !== null) return; // prevent re-answer
+      const correct = i === q.answer;
+      status[index] = correct ? 'correct' : 'wrong';
+      if (correct) score++;
+      attempted++;
+      feedback.textContent = makeExplanation(q, i);
+      feedback.className = correct ? 'mt-4 font-semibold text-green-200' : 'mt-4 font-semibold text-red-200';
+      renderNav();
+      updateScoreUI();
+    };
+    optionsBox.appendChild(btn);
+  });
+}
+
+// Controls
+prevBtn.onclick = () => { if (currentIndex>0) { currentIndex--; loadQuestion(currentIndex); renderNav(); } };
+nextBtn.onclick = () => { if (currentIndex < QUESTIONS.length-1) { currentIndex++; loadQuestion(currentIndex); renderNav(); } };
+resetBtn.onclick = () => {
+  if (!confirm('Reset the quiz? This will clear your progress and score.')) return;
+  score = 0; attempted = 0; status.fill(null); currentIndex = 0;
+  updateScoreUI(); renderNav(); loadQuestion(0);
+};
+
+// init
+renderNav();
+updateScoreUI();
+loadQuestion(0);
+</script>
+</body>
+</html>
